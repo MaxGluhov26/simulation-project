@@ -102,3 +102,13 @@ def test_gumbel_min_mean():
 def test_alternatives_run(overrides):
     m = build_festival(overrides).run(seed=3)
     assert m["total_visitors"] > 0
+
+
+def test_reproducible_across_processes():
+    """Same seed, different hash seed: results must not depend on set/dict ordering."""
+    import subprocess, sys, json
+    code = ("from festival_sim import build_festival;import json;"
+            "print(json.dumps(build_festival().run(seed=9)))")
+    outs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                           env={"PYTHONHASHSEED": h, "PYTHONPATH": "."}).stdout for h in ("1", "2", "3")}
+    assert len(outs) == 1

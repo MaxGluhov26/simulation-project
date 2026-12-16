@@ -176,7 +176,7 @@ class FriendsGroup(Visitor):
         super().__init__(S.friends_group_size())
         self.plans_to_stay = S.bernoulli(0.7)
         self.shows_left = {C.MAINSTREAM: 1, C.INDIE: 1, C.ELECTRONIC: 1}
-        self.stations_left = {C.PHOTO, C.CHARGING, C.MERCH, C.BODYART}
+        self.stations_left = [C.PHOTO, C.CHARGING, C.MERCH, C.BODYART]   # a list: fixed order keeps runs reproducible
 
     @staticmethod
     def interarrival() -> float:
@@ -199,7 +199,8 @@ class FriendsGroup(Visitor):
         if venue.is_show:
             self.shows_left[venue.genre] -= 1
         else:
-            self.stations_left.discard(venue.name)
+            if venue.name in self.stations_left:
+                self.stations_left.remove(venue.name)
 
     def stays_overnight(self) -> bool:
         return self.plans_to_stay
