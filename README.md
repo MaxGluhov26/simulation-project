@@ -12,7 +12,7 @@
 
 A music festival had 1,000,000 NIS to spend on improvements, and seven proposals on the table. Instead of guessing, I built a discrete-event simulation of both festival days in Python, found where the day falls apart, and then compared every combination of the proposals that fits the budget.
 
-Short version of the answer: the gate is the real problem. Fix it, and the rest of the money starts to work.
+The gate is the real problem. Fixing it is what makes the rest of the money work.
 
 | | |
 |---|---|
