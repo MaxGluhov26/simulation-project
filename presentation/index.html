@@ -72,7 +72,7 @@
     <div class="kicker">Simulation course project · Ben-Gurion University</div>
     <h1>Queuechella<br><em>where does the festival break?</em></h1>
     <p class="lead">A discrete-event simulation of a two-day music festival, used to decide how to spend a 1,000,000 NIS improvement budget.</p>
-    <p class="lead" style="font-size:28px;margin-top:40px">Max Gluhov, with two teammates</p>
+    <p class="lead" style="font-size:28px;margin-top:40px">Max Gluhov · a three-person course project, and I built almost all of it</p>
   </div>
 </section>
 
@@ -103,7 +103,7 @@
   <div class="kicker">The model</div>
   <h2>Everything is an <em>event</em> on one clock</h2>
   <div class="body">
-    <div style="flex:1.7;display:flex;align-items:center"><img class="diagram" src="../docs/diagrams/event_graph.svg" alt="Event graph" style="width:100%;max-height:640px;object-fit:contain"></div>
+    <div style="flex:1.7;display:flex;align-items:center"><img class="diagram" src="../docs/diagrams/overview.svg" alt="How a visitor moves through the festival" style="width:100%;max-height:640px;object-fit:contain"></div>
     <div class="grow" style="display:flex;flex-direction:column;gap:22px">
       <div class="code"><span class="c"># the whole engine</span>
 <span class="k">while</span> events:
@@ -168,7 +168,7 @@
       <div class="legend"><span><i style="background:var(--red)"></i>People waiting at the entrance</span><span><i style="background:var(--amber)"></i>Body art</span></div>
     </div>
     <div class="grow" style="display:flex;flex-direction:column;gap:24px;justify-content:center">
-      <div><div class="stat red" id="turned"></div><div class="statlabel">of the people who come are still in line at 20:00 and never get in</div></div>
+      <div><div class="stat red">1 in 6</div><div class="statlabel">people who come are still in line at 20:00 and never get in</div></div>
       <div><div class="stat amber">70<small>groups / hour</small></div><div class="statlabel">is all that 5 clerks can clear, against about 170 arriving in the morning</div></div>
     </div>
   </div>
@@ -195,16 +195,16 @@
   <div class="kicker">Choosing a plan</div>
   <h2>Three stages, <em>each with a stated confidence</em></h2>
   <div class="steps">
-    <div class="step"><b class="num">1</b><h3>Screen</h3><p>All 42 plans within budget, 20 runs each on the same random numbers. Keep the 5 best by objective Z. No claims yet.</p></div>
+    <div class="step"><b class="num">1</b><h3>Screen</h3><p>All 42 plans within budget, on the same 20 simulated weekends (common random numbers). Keep the 5 best by objective Z. No claims yet.</p></div>
     <div class="arrow">›</div>
     <div class="step"><b class="num">2</b><h3>Select</h3><p>Rinott's two-stage procedure picks the best of the 5 with probability at least 0.95 (indifference zone 0.01 in Z).</p></div>
     <div class="arrow">›</div>
-    <div class="step"><b class="num">3</b><h3>Compare</h3><p>Paired-t intervals with common random numbers against every finalist and BASE. Bonferroni keeps the total at 0.9.</p></div>
+    <div class="step"><b class="num">3</b><h3>Compare</h3><p>How big is the gap to every finalist and to today? Paired intervals, adjusted for many comparisons (Bonferroni).</p></div>
   </div>
   <div class="card" style="margin-top:36px">
-    <h3>The objective, fixed before looking at any result</h3>
+    <h3>One score for every plan (weights are our own choice)</h3>
     <p style="font-size:30px;color:var(--text)">Z = 0.4 · satisfaction / 7 + 0.4 · income / 2.5M + 0.2 · visitors / 3,500</p>
-    <p>Each term is the share of a target reached. Our first version averaged percentage gains over BASE, which let the baseline set the weights.</p>
+    <p>Each term is the share of a target reached. My first version averaged percentage gains over BASE, which let the baseline set the weights.</p>
   </div>
   <div class="foot"><span>Queuechella simulation</span><span class="pg"></span></div>
 </section>
@@ -237,7 +237,7 @@
     <div class="grow" style="display:flex;flex-direction:column;gap:22px;justify-content:center">
       <div class="card"><h3>Automatic gates</h3><p>Remove the bottleneck: +520 visitors, +0.35M NIS.</p></div>
       <div class="card"><h3>Welcome bags</h3><p>+1.3 satisfaction points, the only lever that does not depend on queues.</p></div>
-      <div class="card"><h3>Marketing</h3><p>Almost nothing alone, but +660 visitors once the gate can absorb them.</p></div>
+      <div class="card"><h3>Marketing</h3><p>Only about +100 visitors alone, but +660 once the gate can absorb them.</p></div>
     </div>
   </div>
   <div class="foot"><span>Queuechella simulation</span><span class="pg"></span></div>
@@ -256,7 +256,7 @@
   <div class="row" style="margin-top:20px;gap:36px">
     <div class="card grow"><h3>Runner-up</h3><p>Photo + body art + Marketing + Automatic gates (950,000): same income and visitors, but 1.2 points less satisfaction.</p></div>
     <div class="card grow"><h3>Not worth buying</h3><p>Better kitchen and bigger stages appear in none of the top plans.</p></div>
-    <div class="card grow"><h3>Caveat</h3><p>Welcome bags lift the starting score, so part of their gain is a modelling effect. The gate fix carries the money.</p></div>
+    <div class="card grow"><h3>Caveats</h3><p>The satisfaction gain is the bags raising the starting score. Body-art queues get worse: about 650 groups give up, against 400 today. One group in ten still waits over 77 minutes at the gate.</p></div>
   </div>
   <div class="foot"><span>Code, tests and the full report: see the repository</span><span class="pg"></span></div>
 </section>
@@ -280,7 +280,6 @@
   document.getElementById("alts").innerHTML = alts.map(a => `<tr><td>${a[0]}</td><td class="n">${a[1]},000</td></tr>`).join("");
   const b = D.base;
   document.getElementById("gatewait").textContent = Math.round(b.mean_gate_wait / 30) / 2 + " hours";
-  document.getElementById("turned").innerHTML = Math.round(100 * b.turned_away / b.people_arrived) + "<small>%</small>";
   const v = D.vs_base;
   document.getElementById("r_sat").textContent = fmt(b.avg_satisfaction + v.avg_satisfaction.diff, 1) + " / 10";
   document.getElementById("r_sat0").textContent = fmt(b.avg_satisfaction, 1);

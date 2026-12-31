@@ -9,7 +9,8 @@ what the common-random-numbers comparison in ``experiments.py`` relies on.
 
 import math
 import random
-from typing import Sequence, TypeVar
+from collections.abc import Sequence
+from typing import TypeVar
 
 from . import config as C
 
@@ -219,7 +220,6 @@ def merch_service_time() -> float:
 
 
 def merch_basket(band_shirt_prob: float) -> int:
-    # one U(0,1) per item: the four purchases are independent Bernoulli trials
     """Revenue from one person's merch purchase (each item is an independent Bernoulli)."""
     total = 0
     for name, (prob, price) in C.MERCH_ITEMS.items():

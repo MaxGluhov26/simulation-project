@@ -13,12 +13,23 @@ event classes at the bottom of this file one to one.
 import heapq
 import random
 from collections import defaultdict
-from typing import Optional
 
 from . import config as C
 from . import sampler as S
-from .entities import (VISITOR_TYPES, BodyArtStation, ChargingStation, ConcertStage, DJStage,
-                       Entrance, MerchTent, PhotoStation, Restaurant, Station, Venue, Visitor)
+from .entities import (
+    VISITOR_TYPES,
+    BodyArtStation,
+    ChargingStation,
+    ConcertStage,
+    DJStage,
+    Entrance,
+    MerchTent,
+    PhotoStation,
+    Restaurant,
+    Station,
+    Venue,
+    Visitor,
+)
 
 
 def day_close(t: float) -> float:
@@ -127,7 +138,7 @@ class Festival:
             self.seq += 1
             heapq.heappush(self.events, event)
 
-    def run(self, seed: Optional[int] = None, track: bool = False) -> dict:
+    def run(self, seed: int | None = None, track: bool = False) -> dict:
         """Simulate both festival days once and return the replication's metrics."""
         if seed is not None:
             random.seed(seed)

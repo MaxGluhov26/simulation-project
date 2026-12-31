@@ -1,0 +1,14 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E731", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/make_diagrams.py" = ["UP031", "E501"]   # DOT sources are clearer with % templating
+"*.ipynb" = ["E501", "E702", "B905", "B007"]   # compact plotting cells
