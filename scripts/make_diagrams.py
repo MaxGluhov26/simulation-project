@@ -68,6 +68,18 @@ FLOW_STYLE = STYLE + """
   node [shape=box, style="rounded,filled", fillcolor="#f8fafc"];
 """
 
+OVERVIEW = """digraph G {
+  %s
+  rankdir=LR; nodesep=0.35; ranksep=0.55;
+  node [shape=box, style="rounded,filled", fillcolor="#eef2ff", fontsize=20, margin="0.22,0.14"];
+  arrive [label="Arrive"]; gate [label="Gate queue\\n5 clerks"]; next [label="Choose next\\nactivity", fillcolor="#fef3c7"];
+  shows [label="3 stages"]; stations [label="4 stations"]; food [label="Food court"]; leave [label="Leave"];
+  arrive -> gate -> next;
+  next -> shows; next -> stations; next -> food;
+  shows -> next; stations -> next; food -> next;
+  next -> leave;
+}""" % STYLE
+
 ARRIVAL = """digraph G {
   %s
   start [label="ArrivalEvent(t, group)", shape=oval, fillcolor="#eef2ff"];
@@ -140,6 +152,7 @@ def render(name: str, source: str) -> None:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    render("overview", OVERVIEW)
     render("event_graph", EVENT_GRAPH)
     render("flow_arrival", ARRIVAL)
     render("flow_service_end", SERVICE_END)

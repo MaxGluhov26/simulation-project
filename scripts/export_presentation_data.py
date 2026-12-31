@@ -7,16 +7,18 @@ and write them to presentation/data.js.
 import json
 import pathlib
 import statistics
+import sys
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-import festival_sim.config as C
-from festival_sim import experiments as X
-from festival_sim.simulation import Festival
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))                       # run from a fresh clone, no install needed
+
+from festival_sim import experiments as X  # noqa: E402
+from festival_sim.simulation import Festival  # noqa: E402
+
 SEED = 2026
 
 
@@ -71,7 +73,7 @@ def main() -> None:
     # Each alternative on its own
     base_obs = X.replicate({}, 20, SEED + 7_000)
     singles = []
-    for key, alt in X.ALTERNATIVES.items():
+    for alt in X.ALTERNATIVES.values():
         obs = X.replicate(alt["overrides"], 20, SEED + 7_000)
         singles.append({"name": alt["label"], "cost": alt["cost"],
                         **{m: statistics.mean(obs[m]) - statistics.mean(base_obs[m]) for m in X.METRICS}})

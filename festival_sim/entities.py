@@ -17,7 +17,6 @@ from typing import Optional
 from . import config as C
 from . import sampler as S
 
-
 # =========================================================================== #
 # Queue
 # =========================================================================== #
@@ -91,9 +90,9 @@ class Visitor:
         self.arrival_time = 0.0
         self.arrival_day = 1
         self.status = "ARRIVING"
-        self.venue: Optional["Venue"] = None       # where the group is right now
+        self.venue: Venue | None = None       # where the group is right now
         self.queue_token = 0                       # invalidates stale abandonment events
-        self.design: Optional[str] = None          # body-art design being drawn
+        self.design: str | None = None          # body-art design being drawn
 
         self.entered = False
         self.exited = False
@@ -108,7 +107,7 @@ class Visitor:
         raise NotImplementedError
 
     @classmethod
-    def next_arrival(cls, t: float, speedup: float = 1.0) -> Optional[float]:
+    def next_arrival(cls, t: float, speedup: float = 1.0) -> float | None:
         """First arrival after t inside an open window, or None once the windows close."""
         for start, end in cls.arrival_windows:
             base = max(t, start)
@@ -176,7 +175,7 @@ class FriendsGroup(Visitor):
         super().__init__(S.friends_group_size())
         self.plans_to_stay = S.bernoulli(0.7)
         self.shows_left = {C.MAINSTREAM: 1, C.INDIE: 1, C.ELECTRONIC: 1}
-        self.stations_left = [C.PHOTO, C.CHARGING, C.MERCH, C.BODYART]   # a list: fixed order keeps runs reproducible
+        self.stations_left = [C.PHOTO, C.CHARGING, C.MERCH, C.BODYART]  # list: fixed order, reproducible
 
     @staticmethod
     def interarrival() -> float:
@@ -277,7 +276,7 @@ VISITOR_TYPES = (FriendsGroup, Couple, Single)
 class Venue:
     is_show = False
 
-    def __init__(self, name: str, genre: Optional[str] = None) -> None:
+    def __init__(self, name: str, genre: str | None = None) -> None:
         self.name = name
         self.genre = genre
         self.queue = FifoQueue()
@@ -307,7 +306,7 @@ class ConcertStage(Venue):
         super().reset()
         self.audience: list[Visitor] = []            # in seating order, front to back
         self.occupancy = 0
-        self.show_end: Optional[float] = None        # None when no show is running
+        self.show_end: float | None = None        # None when no show is running
         self.next_show_at = 0.0
 
     def fill_seats(self) -> list[Visitor]:
@@ -344,7 +343,7 @@ class DJStage(Venue):
         super().reset()
         self.occupancy = 0
 
-    def next_fitting(self) -> Optional[Visitor]:
+    def next_fitting(self) -> Visitor | None:
         """First group in line that fits in the free space."""
         free = self.capacity - self.occupancy
         return next((v for v in self.queue.in_order() if v.group_size <= free), None)
@@ -366,7 +365,7 @@ class Station(Venue):
         super().reset()
         self.idle = self.servers
 
-    def acquire(self) -> Optional[int]:
+    def acquire(self) -> int | None:
         """Take an idle server; returns a server id or None."""
         if self.idle == 0:
             return None

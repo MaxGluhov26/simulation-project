@@ -2,16 +2,22 @@
 and a full replication is reproducible from its seed."""
 
 import math
+import os
+import pathlib
 import random
 import statistics
+import subprocess
+import sys
 
 import pytest
 from scipy import integrate
 
 from festival_sim import build_festival
 from festival_sim import sampler as S
+from festival_sim.entities import FriendsGroup
 
 N = 40_000
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def sample_mean(fn, *args):
@@ -106,9 +112,44 @@ def test_alternatives_run(overrides):
 
 def test_reproducible_across_processes():
     """Same seed, different hash seed: results must not depend on set/dict ordering."""
-    import subprocess, sys, json
     code = ("from festival_sim import build_festival;import json;"
             "print(json.dumps(build_festival().run(seed=9)))")
-    outs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                           env={"PYTHONHASHSEED": h, "PYTHONPATH": "."}).stdout for h in ("1", "2", "3")}
+    env = {**os.environ, "PYTHONHASHSEED": "", "PYTHONPATH": str(ROOT)}
+    outs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                           env={**env, "PYTHONHASHSEED": h}, cwd=ROOT).stdout for h in ("1", "2", "3")}
     assert len(outs) == 1
+
+
+@pytest.mark.parametrize("fn, args, expected", [
+    (S.uniform, (2, 6), 4.0),
+    (S.bernoulli, (0.3,), 0.3),
+    (S.security_check_time, (), 2.0),
+    (S.friends_interarrival, (), 1 / 0.7293),
+    (S.food_counter_time, (), 5.0),
+    (S.bodyart_duration, ("GLITTER",), 15.0),
+    (S.bodyart_duration, ("NEON",), 12.0),
+    (S.bodyart_duration, ("HENNA",), 19.5),
+    (S.merch_basket, (0.3,), 0.8 * 100 + 0.4 * 50 + 0.9 * 40 + 0.3 * 200),
+])
+def test_other_sampler_means(fn, args, expected):
+    random.seed(4)
+    S.reset()
+    assert statistics.fmean(fn(*args) for _ in range(N)) == pytest.approx(expected, rel=0.02)
+
+
+def test_discrete_frequencies():
+    random.seed(5)
+    draws = [S.bodyart_choice() for _ in range(N)]
+    for design, p in (("GLITTER", 0.3), ("NEON", 0.3), ("HENNA", 0.4)):
+        assert draws.count(design) / N == pytest.approx(p, abs=0.01)
+
+
+def test_stage_never_splits_groups_or_overfills():
+    f = build_festival()
+    stage = f.side_stage
+    groups = [FriendsGroup() for _ in range(40)]
+    for g in groups:
+        stage.queue.push(g, 0.0)
+    admitted = stage.fill_seats()
+    assert stage.occupancy == sum(g.group_size for g in admitted) <= stage.capacity
+    assert all(g.group_size > stage.capacity - stage.occupancy for g in stage.queue.in_order())

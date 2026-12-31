@@ -13,11 +13,9 @@ paired differences have much lower variance than independent runs would.
 import itertools
 import math
 import statistics
-from typing import Optional
 
 from scipy.stats import t as t_dist
 
-from . import config as C
 from .simulation import Festival
 
 BUDGET = 1_000_000
@@ -63,7 +61,7 @@ METRIC_LABELS = {"avg_satisfaction": "Avg satisfaction (0-10)",
 # Scenarios
 # --------------------------------------------------------------------------- #
 
-def build_festival(overrides: Optional[dict] = None) -> Festival:
+def build_festival(overrides: dict | None = None) -> Festival:
     """A Festival configured by an overrides dict (None or {} = BASE)."""
     return Festival(**(overrides or {}))
 
