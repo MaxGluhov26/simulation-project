@@ -11,7 +11,7 @@ A festival had 1,000,000 NIS to spend on improvements and seven ideas to choose 
 | Income | about 1.99M NIS | **about 2.72M NIS** (+36%) |
 | Average satisfaction (0 to 10) | 5.4 | **6.6** |
 
-Two honest footnotes. The satisfaction gain comes from the gift bags, which the assignment defines as raising everyone's starting score from 5 to 6.5. And the plan fixes the gate but not the body-art tent, where more groups now give up on the line (about 400 today, about 650 with the plan).
+Three honest footnotes. The satisfaction gain comes from the gift bags, which the assignment defines as raising everyone's starting score from 5 to 6.5. And the plan fixes the gate but not the body-art tent, where more groups now give up on the line (about 400 today, about 650 with the plan). The gate wait is much shorter, not gone: the average falls from about 150 minutes to 32, and one group in ten still waits more than 77.
 
 ![People waiting at the entrance, today and with the recommended plan](docs/figures/gate_queue.png)
 
@@ -27,6 +27,7 @@ A few other things I learned:
 
 - Every abandoned queue in today's festival is at body art. Two artists can't keep up.
 - A better kitchen barely changes anything. Disliked food costs about 0.04 satisfaction points per person.
+- More body-art artists only partly help. It would take about seven to get the give-ups back to today's level.
 - Bigger stages cost the most and add almost no visitors.
 
 ## How I picked the plan
@@ -75,7 +76,7 @@ python scripts/make_diagrams.py                 # redraw the diagrams (needs Gra
 | [`festival_sim/`](festival_sim/) | The simulation: settings, random generators, visitors and venues, the event engine, the experiments |
 | [`tests/`](tests/) | The test suite |
 | [`data/`](data/) | Sample data used to fit the distributions |
-| [`docs/`](docs/) | Diagrams, the results chart and our original course slides (in Hebrew) |
+| [`docs/`](docs/) | Diagrams and the results chart |
 | [`presentation/`](presentation/) | The slide deck, as a PDF and as a web page |
 | [`scripts/`](scripts/) | Helpers that rebuild the diagrams and slide numbers |
 
