@@ -5,8 +5,11 @@
 
 import pathlib
 import subprocess
+import sys
 
-OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "diagrams"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "diagrams"
+sys.path.insert(0, str(ROOT))
 
 STYLE = """
   graph [fontname="Helvetica", bgcolor="white", pad=0.3, nodesep=0.45, ranksep=0.55];
@@ -142,6 +145,128 @@ SHOW_END = """digraph G {
 }""" % FLOW_STYLE
 
 
+D = 'shape=diamond, style=filled, fillcolor="#fef3c7"'
+OVAL = 'shape=oval, style=filled, fillcolor="#eef2ff"'
+E_ = 'shape=oval, style=filled, fillcolor="#e5e7eb"'
+
+
+def flow(body: str) -> str:
+    return "digraph G {" + FLOW_STYLE + body + "}"
+
+
+ROUTING = flow(f"""
+  start [label="route_next(group)\\nafter every activity", {OVAL}];
+  gone [label="Already left?", {D}];
+  lunch [label="Wants lunch, not eaten yet,\\nand it is 13:00-15:00?", {D}];
+  eat [label="go_to_lunch()"];
+  pick [label="visitor.choose_next_activity()\\nFriends: unseen genres first, then stations, shortest queue\\nCouple: alternate show / station at random\\nSingle: merch first, then shows, shortest queue"];
+  none [label="Anything left?", {D}];
+  leave [label="leave(): record satisfaction"];
+  join [label="join_queue(venue)"];
+  kind [label="What kind of venue?", {D}];
+  show [label="try_start_show()"]; dj [label="admit_dj()"];
+  station [label="Schedule AbandonEvent(now + patience),\\nthen admit_station()"];
+  end [label="End", {E_}];
+  start -> gone; gone -> end [label=" yes"]; gone -> lunch [label=" no"];
+  lunch -> eat [label=" yes"]; lunch -> pick [label=" no"]; pick -> none;
+  none -> leave [label=" no"]; none -> join [label=" yes"]; join -> kind;
+  kind -> show [label=" timed stage"]; kind -> dj [label=" DJ stage"]; kind -> station [label=" station"];
+  eat -> end; leave -> end; show -> end; dj -> end; station -> end;
+""")
+
+LUNCH = flow(f"""
+  start [label="go_to_lunch(group)", {OVAL}];
+  pick [label="Choose restaurant once per group\\nburger 3/8, pizza 1/4, Asian 3/8"];
+  queue [label="Join the single cashier's queue"];
+  free [label="Cashier free?", {D}];
+  time [label="Sample order time N(5, 1.5)\\n+ preparation time for this kitchen"];
+  fits [label="Ready before 20:00?", {D}];
+  skip [label="Skip lunch,\\nroute to next activity"];
+  pay [label="Charge the bill\\n(pizza: family tray per 3 people)"];
+  ready [label="FoodReadyEvent: cashier takes the next group,\\ngroup eats U(15, 35) minutes"];
+  done [label="MealEndEvent: each member dislikes\\nthe dish with p = 0.4 (-0.6)"];
+  route [label="route_next()", {E_}];
+  wait [label="Wait in line", {E_}];
+  start -> pick -> queue -> free; free -> wait [label=" no"]; free -> time [label=" yes"];
+  time -> fits; fits -> skip [label=" no"]; fits -> pay [label=" yes"];
+  pay -> ready -> done -> route; skip -> route;
+""")
+
+CHARGING = flow(f"""
+  start [label="Group joins the charging queue\\npatience timer starts", {OVAL}];
+  free [label="One of 150 chargers free\\n(one per group)?", {D}];
+  wait [label="Wait; AbandonEvent fires\\nif patience runs out", {E_}];
+  battery [label="Battery level b ~ N(40, 15), clamped to [0, 99]\\nBox-Muller"];
+  alpha [label="alpha = 100 / (100 - b)\\nT = 40 (1 - (1 - U)^(1 / alpha))"];
+  fits [label="t + T before 20:00?", {D}];
+  late [label="Not started: stays in line", {E_}];
+  sched [label="Take a charger, schedule ServiceEndEvent(t + T)"];
+  done [label="Free the charger, mark station visited\\nno income, no satisfaction change"];
+  route [label="route_next(), then serve the next group", {E_}];
+  start -> free; free -> wait [label=" no"]; free -> battery [label=" yes"]; battery -> alpha -> fits;
+  fits -> late [label=" no"]; fits -> sched [label=" yes"]; sched -> done -> route;
+""")
+
+ABANDON = flow(f"""
+  start [label="AbandonEvent(t, group, station, token)", {OVAL}];
+  same [label="Same wait as when scheduled\\n(token matches, still queued here)?", {D}];
+  stale [label="Ignore (stale)", {E_}];
+  out [label="Remove from the queue,\\ncount the abandonment"];
+  pen [label="Every member loses satisfaction\\nfriends -2, couple -1.5, single -1"];
+  mark [label="Mark the station visited"];
+  route [label="route_next()", {E_}];
+  start -> same; same -> stale [label=" no"]; same -> out [label=" yes"]; out -> pen -> mark -> route;
+""")
+
+SEATING = flow(f"""
+  start [label="try_start_show(stage)", {OVAL}];
+  ok [label="No show running, break over,\\nsomeone waiting?", {D}];
+  dur [label="Sample show length\\nMain: Gumbel-min, Side: U(20, 30)"];
+  fits [label="Ends before 20:00?", {D}];
+  seat [label="Seat groups in FIFO order; a group that does not fit\\nis passed over, groups are never split"];
+  sched [label="Schedule ShowEndEvent"];
+  main [label="MainStage?", {D}];
+  far [label="+15 min, FarSeatsLeaveEvent: the 10 groups seated furthest\\neach walk out with p = 0.5; freed seats are refilled"];
+  end [label="End", {E_}];
+  start -> ok; ok -> end [label=" no"]; ok -> dur [label=" yes"]; dur -> fits;
+  fits -> end [label=" no"]; fits -> seat [label=" yes"]; seat -> sched -> main;
+  main -> end [label=" no"]; main -> far [label=" yes"]; far -> end;
+""")
+
+DAY_END = flow(f"""
+  start [label="DayEndEvent (day 1, 20:00)\\nruns before any same-time event", {OVAL}];
+  loop [label="For each group still on site", style="rounded,filled,dashed"];
+  stay [label="Inside and staying overnight?\\nfriends: decided at the gate\\ncouple: satisfaction above 7", {D}];
+  out [label="leave() (gate queue: turned away)"];
+  reset [label="Clear every queue, server and stage"];
+  night [label="Stayers: new lunch decision,\\nbuy lodging if not paid (250 each)"];
+  route [label="route_next(): day 2 starts", {E_}];
+  start -> loop -> stay; stay -> out [label=" no"]; stay -> reset [label=" yes, keep"];
+  out -> reset; reset -> night -> route;
+""")
+
+
+def class_diagram() -> str:
+    """Built from the package itself, so it cannot drift from the code."""
+    from festival_sim import entities, simulation
+
+    roots = (entities.Visitor, entities.Venue, simulation.Event)
+    lines = ["digraph G {", STYLE, "  rankdir=LR; ranksep=0.9; nodesep=0.12;",
+             '  node [shape=box, style="rounded,filled", fillcolor="#f8fafc"];',
+             "  edge [dir=back, arrowtail=empty];"]
+
+    def walk(cls):
+        fill = ', fillcolor="#eef2ff"' if cls in roots else ""
+        lines.append(f'  {cls.__name__} [label="{cls.__name__}"{fill}];')
+        for sub in cls.__subclasses__():
+            lines.append(f"  {cls.__name__} -> {sub.__name__};")
+            walk(sub)
+
+    for root in roots:
+        walk(root)
+    return "\n".join(lines + ["}"])
+
+
 def render(name: str, source: str) -> None:
     for fmt in ("svg", "png"):
         args = ["dot", f"-T{fmt}", "-o", str(OUT / f"{name}.{fmt}")]
@@ -157,3 +282,10 @@ if __name__ == "__main__":
     render("flow_arrival", ARRIVAL)
     render("flow_service_end", SERVICE_END)
     render("flow_show_end", SHOW_END)
+    render("flow_routing", ROUTING)
+    render("flow_show_start", SEATING)
+    render("flow_lunch", LUNCH)
+    render("flow_charging", CHARGING)
+    render("flow_abandon", ABANDON)
+    render("flow_day_end", DAY_END)
+    render("class_diagram", class_diagram())

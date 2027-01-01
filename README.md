@@ -15,7 +15,7 @@ Three honest footnotes. The satisfaction gain comes from the gift bags, which th
 
 ![People waiting at the entrance, today and with the recommended plan](docs/figures/gate_queue.png)
 
-**Read more:** [the full analysis notebook](Festival_Simulation.ipynb) · [a short slide deck (PDF)](presentation/queuechella-slides.pdf) · [the simulation code](festival_sim/)
+**Read more:** [the full analysis notebook](Festival_Simulation.ipynb) · [the model in detail](docs/model.md) · [every sampling derivation](docs/sampling.md) · [a short slide deck (PDF)](presentation/queuechella-slides.pdf) · [the code](festival_sim/)
 
 ## The problem is the front door
 
@@ -40,19 +40,65 @@ There are 42 combinations that fit the budget. Simulations are random, so I didn
 
 To rank plans I combined satisfaction (40%), income (40%) and visitors (20%) into one score. Those weights are my own choice, so I tried four other weightings. The same plan came first every time.
 
-## Don't assume it's a bell curve
+## What's in the model
 
-The simulation needs to know how long concerts last. A normal distribution is the obvious guess, and it fails a goodness-of-fit test on the sample data: the show lengths lean to one side. A left-skewed distribution (Gumbel-min) passes, so I used that. Gaps between arriving friend groups fit an exponential distribution.
+Both days run on one clock, 09:00 to 20:00. Visitors move as groups, and every person keeps their own satisfaction score.
 
-## Under the hood
+| Visitor | Size and arrival | Route | Patience in a station line | Overnight |
+|---|---|---|---|---|
+| Friend group | 3 to 6, day 1 morning | one show of each genre, then all four stations, shortest line first | 15 min, then -2 | 70% plan to stay |
+| Couple | 2, both days | alternates a random show and a random station, skips electronic | 20 min, then -1.5 | stays if satisfaction is above 7 |
+| Single | 1, both days | merch tent, then five shows, shortest line first | 20 min, then -1 | never |
 
-The engine is a discrete-event simulation I wrote from scratch: the clock jumps from one event to the next (someone arrives, a show ends, a group gives up on a line). Visitors are friend groups, couples and singles, each with their own route through the gate, three stages, four stations and a food court.
+| Venue | Capacity | How it behaves |
+|---|---|---|
+| Entrance | 5 clerks | ticket scan, then security check |
+| MainStage | 200 seats | timed shows with 10-minute breaks; the back rows may walk out |
+| SideStage | 100 seats | timed shows with 5-minute breaks |
+| DJ stage | 70 people | continuous; each group stays its own time |
+| Photo, charging, merch | 3, 150, 7 servers | each with its own service time and effect |
+| Body art | 2 artists | three designs; a 15-minute break after every 10 |
+| Food court | 3 kitchens, 1 cashier each | lunch between 13:00 and 15:00 |
 
-![How a visitor moves through the festival](docs/diagrams/overview.png)
+Some of the rules that make it more than a queueing exercise:
 
-The [event graph](docs/diagrams/event_graph.png) and flowcharts in [`docs/diagrams`](docs/diagrams/) show the logic in detail. The tests check the random-number generators against their expected values, that a run replays exactly from its seed, and that the books balance: everyone who arrives either gets in or is turned away.
+- **Seating never splits a group.** If a group doesn't fit, a smaller one behind it can take the last seats.
+- **Walk-outs.** 15 minutes into a MainStage show, each of the 10 furthest groups leaves with probability 0.5, and the seats are refilled.
+- **Giving up.** A patience timer starts in every station line. A token on each wait makes old timers harmless.
+- **Closing time.** Nothing starts unless it can finish by 20:00. Overnight guests carry on to day 2.
 
-**Built with:** Python (NumPy, pandas, SciPy, matplotlib), pytest, Jupyter, Graphviz.
+![Every event in the simulation and what it can schedule](docs/diagrams/event_graph.png)
+
+Flowcharts for arrivals, routing, shows, stations, charging, lunch, giving up and closing day 1 are in [the model page](docs/model.md).
+
+## The code
+
+About 1,500 lines of Python (not counting blanks) in [`festival_sim/`](festival_sim/): an event engine written from scratch, 13 kinds of festival events, and visitor and venue class hierarchies.
+
+![Class hierarchy: events, venues and visitors](docs/diagrams/class_diagram.png)
+
+A short tour:
+
+| Start here | What you'll see |
+|---|---|
+| [`Festival.run`](festival_sim/simulation.py#L142) | the event loop |
+| [`AbandonEvent`](festival_sim/simulation.py#L518) | one event class, including how stale events are ignored |
+| [`ConcertStage.fill_seats`](festival_sim/entities.py#L312) | the group-seating rule |
+| [`BodyArtStation`](festival_sim/entities.py#L424) | a station with artists who take breaks |
+| [`djstage_duration`](festival_sim/sampler.py#L169) | acceptance-rejection sampling |
+| [`rinott_select`](festival_sim/experiments.py#L191) | picking the best plan |
+
+The tests check the samplers against theory, that a run replays exactly from its seed, and that everyone who arrives either gets in or is turned away.
+
+## The input modelling
+
+The simulation needs to know how long concerts last. A normal distribution is the obvious guess, and it fails a goodness-of-fit test: the show lengths lean to one side. A left-skewed one (Gumbel-min) passes, so I used that. Gaps between friend groups fit an exponential.
+
+Every random quantity is generated from uniform draws with inverse transform, Box-Muller, composition or acceptance-rejection. The maximum-likelihood fits and all the derivations are in [sampling.md](docs/sampling.md).
+
+## One weekend as it happens
+
+![Satisfaction, income and admissions over both days, and by visitor type](docs/figures/metrics_over_time.png)
 
 ## Run it yourself
 
@@ -76,9 +122,16 @@ python scripts/make_diagrams.py                 # redraw the diagrams (needs Gra
 | [`festival_sim/`](festival_sim/) | The simulation: settings, random generators, visitors and venues, the event engine, the experiments |
 | [`tests/`](tests/) | The test suite |
 | [`data/`](data/) | Sample data used to fit the distributions |
-| [`docs/`](docs/) | Diagrams and the results chart |
+| [`docs/`](docs/) | The model page, the sampling derivations, diagrams and charts |
+| [`gym_oop_homework/`](gym_oop_homework/) | The separate OOP homework |
 | [`presentation/`](presentation/) | The slide deck, as a PDF and as a web page |
 | [`scripts/`](scripts/) | Helpers that rebuild the diagrams and slide numbers |
+
+**Built with:** Python (NumPy, pandas, SciPy, matplotlib), pytest, Jupyter, Graphviz.
+
+## Also from the course
+
+A separate homework assignment, not part of the festival: an object-oriented [gym management system](gym_oop_homework/).
 
 ## About the project
 
