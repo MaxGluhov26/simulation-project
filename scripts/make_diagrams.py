@@ -247,24 +247,29 @@ DAY_END = flow(f"""
 
 
 def class_diagram() -> str:
-    """Built from the package itself, so it cannot drift from the code."""
+    """Built from the package itself, so it cannot drift from the code. Laid out as three
+    grids (rather than a tree) so it stays readable at README width."""
     from festival_sim import entities, simulation
 
-    roots = (entities.Visitor, entities.Venue, simulation.Event)
-    lines = ["digraph G {", STYLE, "  rankdir=LR; ranksep=0.9; nodesep=0.12;",
-             '  node [shape=box, style="rounded,filled", fillcolor="#f8fafc"];',
-             "  edge [dir=back, arrowtail=empty];"]
+    def cell(cls) -> str:
+        subs = "".join(f'<BR/><FONT POINT-SIZE="12">&#8627; {c.__name__}</FONT>' for c in cls.__subclasses__())
+        return f'<TD BGCOLOR="#f8fafc" VALIGN="TOP">{cls.__name__}{subs}</TD>'
 
-    def walk(cls):
-        fill = ', fillcolor="#eef2ff"' if cls in roots else ""
-        lines.append(f'  {cls.__name__} [label="{cls.__name__}"{fill}];')
-        for sub in cls.__subclasses__():
-            lines.append(f"  {cls.__name__} -> {sub.__name__};")
-            walk(sub)
+    def family(base, columns: int) -> str:
+        kids = [c for c in base.__subclasses__() if c is not simulation.SnapshotEvent]
+        rows = []
+        for i in range(0, len(kids), columns):
+            row = [cell(c) for c in kids[i:i + columns]]
+            row += ["<TD BORDER=\"0\"></TD>"] * (columns - len(row))
+            rows.append("<TR>" + "".join(row) + "</TR>")
+        head = f'<TR><TD COLSPAN="{columns}" BGCOLOR="#eef2ff"><B>{base.__name__}</B> and its subclasses</TD></TR>'
+        return (f'{base.__name__} [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="6" CELLPADDING="8">'
+                f'{head}{"".join(rows)}</TABLE>>];')
 
-    for root in roots:
-        walk(root)
-    return "\n".join(lines + ["}"])
+    return "\n".join([
+        "digraph G {", STYLE, "  nodesep=0.4; ranksep=0.3;", "  node [shape=plain];",
+        family(simulation.Event, 5), family(entities.Visitor, 3), family(entities.Venue, 5),
+        "Event -> Visitor [style=invis];", "Event -> Venue [style=invis];", "}"])
 
 
 def render(name: str, source: str) -> None:
