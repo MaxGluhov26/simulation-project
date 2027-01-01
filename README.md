@@ -96,7 +96,9 @@ The simulation needs to know how long concerts last. A normal distribution is th
 
 Every random quantity is generated from uniform draws with inverse transform, Box-Muller, composition or acceptance-rejection. The maximum-likelihood fits and all the derivations are in [sampling.md](docs/sampling.md).
 
-## One weekend as it happens
+## One weekend of today's setup
+
+This is a single simulated weekend of the festival as it runs today, before any of the recommended changes. Couples end it happiest. The step up in satisfaction at the start of day 2 is mostly about who is left: a couple only stays overnight if it is above 7.
 
 ![Satisfaction, income and admissions over both days, and by visitor type](docs/figures/metrics_over_time.png)
 
