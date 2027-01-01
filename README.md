@@ -123,15 +123,10 @@ python scripts/make_diagrams.py                 # redraw the diagrams (needs Gra
 | [`tests/`](tests/) | The test suite |
 | [`data/`](data/) | Sample data used to fit the distributions |
 | [`docs/`](docs/) | The model page, the sampling derivations, diagrams and charts |
-| [`gym_oop_homework/`](gym_oop_homework/) | The separate OOP homework |
 | [`presentation/`](presentation/) | The slide deck, as a PDF and as a web page |
 | [`scripts/`](scripts/) | Helpers that rebuild the diagrams and slide numbers |
 
 **Built with:** Python (NumPy, pandas, SciPy, matplotlib), pytest, Jupyter, Graphviz.
-
-## Also from the course
-
-A separate homework assignment, not part of the festival: an object-oriented [gym management system](gym_oop_homework/).
 
 ## About the project
 

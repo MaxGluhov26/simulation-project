@@ -4,7 +4,6 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 110
-extend-exclude = ["gym_oop_homework"]   # separate course exercise, kept as submitted
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
