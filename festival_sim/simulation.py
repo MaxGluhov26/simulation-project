@@ -120,6 +120,7 @@ class Festival:
         self.present_sat = [0.0, 0]
         self.sat_series: list = []
         self.income_series: list = []
+        self.entry_series: list = []                 # (time, people admitted so far)
         self.queue_samples: list = []
 
     def reset_venues(self) -> None:
@@ -224,6 +225,7 @@ def enter_festival(f: Festival, visitor: Visitor) -> None:
     f.people_entered += visitor.group_size
     f.entered_by_type[visitor.name] += visitor.group_size
     if f.track:
+        f.entry_series.append((f.now, f.people_entered))
         f.present_sat[0] += sum(visitor.satisfactions)
         f.present_sat[1] += visitor.group_size
         f._sat_point()
