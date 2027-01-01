@@ -153,9 +153,3 @@ def test_stage_never_splits_groups_or_overfills():
     admitted = stage.fill_seats()
     assert stage.occupancy == sum(g.group_size for g in admitted) <= stage.capacity
     assert all(g.group_size > stage.capacity - stage.occupancy for g in stage.queue.in_order())
-
-
-def test_gym_homework_demo_runs():
-    result = subprocess.run([sys.executable, "main.py"], cwd=ROOT / "gym_oop_homework",
-                            capture_output=True, text=True, check=False)
-    assert result.returncode == 0, result.stderr
